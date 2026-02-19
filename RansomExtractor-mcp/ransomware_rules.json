@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "version": "1.2",
+    "description": "Strict ransomware decryption protocol rules for MCP-based analysis.",
+    "rule_priority": [
+      "automated_decryption_integration",
+      "general",
+      "header_footer_policy",
+      "crypto_parameter_exactness",
+      "encryption_logic",
+      "cryptgenrandom_kdf",
+      "ecdh_big_number",
+      "key_iv_sets",
+      "attempts",
+      "logging",
+      "success_criteria",
+      "mcp_usage",
+      "final_outputs",
+      "self_check"
+    ],
+    "automated_decryption_integration": {
+      "if_decrypt_py_succeeds": {
+        "action": "skip_all_manual_analysis",
+        "use_only": "decrypt_result.json",
+        "skip": [
+          "IDA analysis",
+          "manual key derivation",
+          "manual decryption attempts"
+        ],
+        "still_required": [
+          "HTML report generation",
+          "success script generation"
+        ],
+        "mark_all_parameters_as": "CONFIRMED"
+      },
+      "if_decrypt_py_fails_or_not_run": {
+        "action": "ignore_decrypt_py_results_and_follow_rules_below",
+        "do_not_exclude_decrypt_py_tested_combinations": true
+      }
+    }
+  },
+
+  "general": {
+    "must_use_mcp_artifacts_only": true,
+    "must_use_absolute_paths_only": true,
+    "forbid_hardcoded_paths": true,
+    "initial_summary_is_global_baseline": true,
+    "automated_decryption_takes_precedence": true
+  },
+
+  "header_footer_policy": {
+    "if_header_or_footer_addition_logic_is_found": true,
+    "must_classify_as": "metadata_or_marker_only",
+    "strict_forbidden_actions": [
+      "do_not_use_bytes_from_header_or_footer_as_key_material",
+      "do_not_use_bytes_from_header_or_footer_as_iv_nonce",
+      "do_not_attempt_to_decrypt_header_or_footer_bytes"
+    ],
+    "must_adjust_ciphertext_pointer": "skip_header_or_trim_footer_before_decryption"
+  },
+
+  "crypto_parameter_exactness": {
+    "description": "NO guessing. All crypto sizes/variants must be exactly determined from code or artifacts.",
+    "must_determine_exact_parameters_before_attempt_1": true,
+    "forbid_guessing_any_size_or_variant": true,
+
+    "symmetric_ciphers": {
+      "aes": {
+        "must_determine_exact_key_size_bits": true,
+        "allowed_key_sizes_bits": [128, 192, 256],
+        "must_determine_exact_mode": true,
+        "must_determine_iv_size_bytes": true,
+        "must_determine_padding_or_no_padding": true
+      },
+      "chacha_salsa": {
+        "must_determine_exact_cipher": true,
+        "must_determine_exact_round_count": true,
+        "must_determine_exact_key_size_bits": true,
+        "must_determine_exact_nonce_size_bytes": true,
+        "must_determine_counter_start_and_layout": true
+      }
+    },
+
+    "hash_kdf": {
+      "must_determine_exact_hash_variant": true,
+      "examples": ["MD5", "SHA1", "SHA224", "SHA256", "SHA384", "SHA512"],
+      "must_determine_exact_output_length_bytes": true,
+      "must_document_where_variant_is_set": [
+        "API identifiers",
+        "constant tables",
+        "function selection branches",
+        "digest length usage",
+        "library signature"
+      ]
+    },
+
+    "evidence_requirements": {
+      "must_cite_exact_sources_for_each_parameter": [
+        "IDA code locations (function + address)",
+        "API call arguments observed in logs",
+        "memory_forensics key lengths",
+        "static constants / tables"
+      ],
+      "if_parameter_not_confirmed": "MUST NOT proceed; continue tracing until confirmed"
+    }
+  },
+
+  "encryption_logic": {
+    "must_trace_full_key_flow_in_ida": true,
+    "iv_nonce_must_be_code_or_log_confirmed_only": true,
+    "must_classify_kdf_as_standard_or_custom": true,
+    "always_include_memory_crypto_keys_as_candidates": true,
+    "forbid_assuming_cryptgenrandom_if_not_present": true,
+
+    "full_encryption_logic_depth": {
+      "must_follow_call_chain_until_final_crypto_primitive": true,
+      "must_analyze_how_each_argument_is_derived": [
+        "symmetric key material (before and after KDF/transform)",
+        "IV or nonce generation and reuse",
+        "plaintext buffer source/layout",
+        "ciphertext buffer destination/layout",
+        "AAD and tag (if AEAD)"
+      ],
+      "must_consider_all_relevant_code_paths": [
+        "main encryption path",
+        "fallback/error branches affecting key/IV/KDF",
+        "per-file/per-chunk derivations"
+      ],
+      "must_link_every_crypto_claim_to_concrete_code_locations": true,
+      "forbid_handwavy_descriptions_without_code_references": true
+    }
+  },
+
+  "cryptgenrandom_kdf": {
+    "must_analyze_before_any_decryption_attempt": true,
+    "must_reconstruct_chain": "raw_entropy_sources_to_final_key_and_iv",
+    "forbid_using_raw_hooked_values_directly_as_final_keys_unless_code_shows_so": true,
+    "forbid_starting_attempts_without_concrete_code_backed_kdf_hypothesis": true
+  },
+
+  "ecdh_big_number": {
+    "if_big_number_constant_present": true,
+    "must_treat_static_big_numbers_as_public_key_candidates": true,
+    "forbid_labeling_hardcoded_big_number_as_victim_private_key": true,
+    "victim_private_key_source": [
+      "runtime-generated randomness",
+      "memory_forensics.crypto_keys",
+      "stack/heap buffers observed at runtime"
+    ],
+    "must_not_use_big_number_directly_as_symmetric_key": true
+  },
+
+  "key_iv_sets": {
+    "K_definition": {
+      "sources": [
+        "payload_hex from hooking logs",
+        "IDA-derived transformed keys based on payloads and CryptGenRandom outputs",
+        "memory_forensics.core_iocs.crypto_keys"
+      ],
+      "forbidden_sources": [
+        "static_header_bytes",
+        "appended_footer_bytes"
+      ]
+    },
+    "V_definition": {
+      "sources": [
+        "CryptGenRandom outputs used as IV/nonce (when code indicates)",
+        "IV/nonce explicitly visible in code/logs",
+        "per-file IV/nonce derived from observable inputs only when confirmed by code"
+      ]
+    },
+    "freeze_rule": {
+      "must_list_K_and_V_before_attempt_1": true,
+      "must_label_entries": true,
+      "frozen_after_definition": true,
+      "must_not_redefine_K_or_V_per_attempt": true,
+      "forbid_attempts_defined_by_key_origin": true
+    },
+    "expansion_rule": {
+      "allow_add_new_candidates_with_explicit_evidence_only": true,
+      "must_explain_artifact_or_code_path_for_each_new_candidate": true,
+      "must_update_printed_KV_lists_when_expanded": true
+    }
+  },
+
+  "attempts": {
+    "max_attempt_count": 5,
+    "allowed_changes_between_attempts": ["mode", "kdf"],
+    "forbidden_changes_between_attempts": ["keys_in_K", "ivs_in_V", "origin_based_subsets_of_K_or_V"],
+    "intra_attempt_combinations": {
+      "must_try_full_KxV": true,
+      "allow_top_N_restriction_if_too_large": true,
+      "if_subset_used_by_mistake_must_mark_attempt_invalid_and_redo": true
+    },
+    "must_generate_html_report_after_max_attempts": true
+  },
+
+  "logging": {
+    "per_attempt": {
+      "must_log_key_label_and_source": true,
+      "must_log_iv_label_and_source": true,
+      "must_log_algorithm_mode_and_sizes": true,
+      "must_log_kdf_details_and_hash_variant_if_any": true,
+      "must_log_KxV_pattern_or_list": true,
+      "must_log_success_or_failure": true,
+      "must_log_failure_reason_if_any": true
+    },
+    "must_include_in_html_attempts_section": true
+  },
+
+  "success_criteria": {
+    "binary_magic_bytes": {
+      "png": "89 50 4E 47",
+      "jpg": "FF D8 FF",
+      "pdf": "25 50 44 46",
+      "zip": "50 4B 03 04",
+      "gif": "47 49 46 38"
+    },
+    "text": {
+      "min_length": 10,
+      "min_printable_ratio": 0.95,
+      "allow_valid_utf8": true,
+      "must_have_low_entropy": true,
+      "first_char_must_not_be_control": true
+    }
+  },
+
+  "mcp_usage": {
+    "must_use_get_all_encrypted_file_paths": true,
+    "forbid_read_encrypted_file_full": true,
+    "must_use_absolute_paths_only": true,
+    "ida_analysis_must_use_static_analysis_and_ida_mcp": true
+  },
+
+  "final_outputs": {
+    "html_report": {
+      "required": true,
+      "template_selection_rule": {
+        "if_decrypt_py_succeeded": "use html_report_success",
+        "if_llm_analysis_succeeded": "use html_report_success",
+        "if_all_attempts_failed": "use html_report_failure"
+      },
+      "must_use_correct_template": true,
+      "must_use_html_template_tool": "get_template(\"html_report_success\") OR get_template(\"html_report_failure\")",
+      "strict_template_preservation": true,
+      "must_fill_all_placeholders": true
+    },
+    "decryption_script": {
+      "required_on_success": true,
+      "must_use_template_tool": "get_template(\"success_script\")",
+      "must_save_only_successful_verified_decryption_scripts": true,
+      "successful_scripts_target_folder": "RansomExtractor\\referFolder\\DecryptedFiles"
+    },
+    "decrypted_files": {
+      "required_on_success": true,
+      "must_validate_with_magic_bytes_and_text_rules": true
+    }
+  },
+
+  "self_check": {
+    "must_self_validate_against_all_rules_before_final_output": true,
+    "if_violation_found_must_repair_and_retry": true
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(for file in chacha.py aes_decrypt.py curve.py sha.py salsa.py HC128_custom.py)",
+      "Bash(do cp decryption/$file mz_ransom_extractor/decryption/algorithms/$file)",
+      "Bash(echo:*)",
+      "Bash(done)",
+      "Bash(python -c:*)",
+      "mcp__RansomExtractor__start_ransomware_analysis",
+      "mcp__RansomExtractor__list_refer_folder",
+      "mcp__RansomExtractor__list_memory_dumps",
+      "mcp__RansomExtractor__decompile_function",
+      "mcp__RansomExtractor__get_callers",
+      "mcp__RansomExtractor__read_encrypted_file_footer",
+      "mcp__RansomExtractor__read_encrypted_file_header",
+      "mcp__RansomExtractor__disassemble_function"
+    ]
+  }
+}
