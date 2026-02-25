@@ -185,7 +185,6 @@ Claude Desktop (`%APPDATA%/Claude/claude_desktop_config.json`):
 Copy `mcp-plugin.py` to IDA plugins folder:
 ```
 Windows: %APPDATA%\Hex-Rays\IDA Pro\plugins\
-macOS/Linux: ~/.idapro/plugins/
 ```
 
 ### Usage
