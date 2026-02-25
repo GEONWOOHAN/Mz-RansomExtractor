@@ -20,6 +20,9 @@ pip install -e .
 After installation, CLI commands are available:
 
 ```bash
+# Set IDA Pro installation path (first-time setup)
+mz-set-ida "[your IDA Pro Path]"
+
 # Run analysis pipeline
 1. mz-ransom-extractor <binary> -r <refer_folder> -o <output_dir>
 2. mz-ransom-extractor <binary>
@@ -50,6 +53,20 @@ python -m mz_ransom_extractor.app.cleanup --all
 # Remove package
 pip uninstall mz-ransom-extractor
 ```
+
+## Configuration
+
+### IDA Pro Path Setup
+
+Before running the pipeline, set your IDA Pro installation path:
+
+```bash
+mz-set-ida "C:\Program Files\IDA Professional 9.0"
+```
+
+The path is saved to `%APPDATA%\Hex-Rays\IDA Pro\ida-config.json` and applied automatically on every run. This only needs to be done once per machine.
+
+If IDA is installed at the default location (`C:\Program Files\IDA Professional 9.0`), this step can be skipped.
 
 ## Usage
 

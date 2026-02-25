@@ -36,6 +36,7 @@ dev = [
 [project.scripts]
 mz-ransom-extractor = "mz_ransom_extractor.app.cli:main"
 mz-cleanup = "mz_ransom_extractor.app.cleanup:main"
+mz-set-ida = "mz_ransom_extractor.app.set_ida_path:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["mz_ransom_extractor"]

@@ -9,11 +9,20 @@ from pathlib import Path
 from ..core.errors import IDAEnvironmentError
 
 
-# Default IDA Pro installation path.
-# Set the IDADIR environment variable or pass ida_path to setup_ida_environment()
-# to specify your IDA Pro installation directory.
-# Example: "C:\\Program Files\\IDA Professional 9.0"
-DEFAULT_IDA_PATH = os.environ.get("IDADIR", r"C:\Program Files\IDA Professional 9.0")
+def _load_ida_path_from_config() -> str:
+    """Read saved IDA path from mz-set-ida (ida-config.json)."""
+    try:
+        config_path = Path(os.getenv('APPDATA', '')) / "Hex-Rays" / "IDA Pro" / "ida-config.json"
+        if config_path.exists():
+            with open(config_path, 'r') as f:
+                config = json.load(f)
+            return config.get('Paths', {}).get('ida-install-dir', '')
+    except Exception:
+        pass
+    return ''
+
+
+DEFAULT_IDA_PATH = _load_ida_path_from_config() or r"C:\Program Files\IDA Professional 9.0"
 
 
 def update_ida_config(ida_path: str = None) -> None:

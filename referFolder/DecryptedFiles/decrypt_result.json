@@ -1,0 +1,33 @@
+{
+  "success": false,
+  "status": "failed",
+  "error_message": "No working key/IV/algorithm combination found",
+  "summary": {
+    "total_files": 6,
+    "decrypted_files": 0,
+    "success_rate": "0%"
+  },
+  "total_combinations_tested": 363,
+  "failed_combinations": [
+    "aes(ECB) key=d18cdc4365006540... iv=0000000000000000...",
+    "aes(ECB) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(20) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(20) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(20) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(12) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(12) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(12) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(8) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(8) key=d18cdc4365006540... iv=0000000000000000...",
+    "chacha(8) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(20) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(20) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(20) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(12) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(12) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(12) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(8) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(8) key=d18cdc4365006540... iv=0000000000000000...",
+    "salsa(8) key=d18cdc4365006540... iv=0000000000000000..."
+  ]
+}
