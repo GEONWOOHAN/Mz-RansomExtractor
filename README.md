@@ -147,7 +147,7 @@ python server.py --install
 ```
 
 This command automatically:
-1. Registers server to MCP settings of Claude Desktop, Cursor, Cline, etc.
+1. Registers server to MCP settings of Claude Desktop, Cursor, and Claude Code
 2. Installs `mcp-plugin.py` to IDA Pro plugins folder
 
 Restart Claude/Cursor after installation.

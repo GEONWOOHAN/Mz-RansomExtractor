@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-IDA Pro Environment Configuration
-
-Manages IDA Pro installation path configuration for idalib.
-Must be called BEFORE importing any IDA modules.
-"""
+"""IDA Pro environment configuration for idalib usage."""
 
 import os
 import json
@@ -14,20 +9,15 @@ from pathlib import Path
 from ..core.errors import IDAEnvironmentError
 
 
-# Default IDA Pro installation path (can be overridden)
-DEFAULT_IDA_PATH = r"D:\\BoB_Digital_Forensic\\Digital_Forensic_Tools\\IDA Professional 9.0"
+# Default IDA Pro installation path.
+# Set the IDADIR environment variable or pass ida_path to setup_ida_environment()
+# to specify your IDA Pro installation directory.
+# Example: "C:\\Program Files\\IDA Professional 9.0"
+DEFAULT_IDA_PATH = os.environ.get("IDADIR", r"C:\Program Files\IDA Professional 9.0")
 
 
 def update_ida_config(ida_path: str = None) -> None:
-    """
-    Update the idapro config file to use specified IDA installation.
-
-    Args:
-        ida_path: Path to IDA installation (defaults to DEFAULT_IDA_PATH)
-
-    Raises:
-        IDAEnvironmentError: If config update fails
-    """
+    """Update the idapro config file to use the specified IDA installation."""
     if ida_path is None:
         ida_path = DEFAULT_IDA_PATH
 
@@ -52,26 +42,7 @@ def update_ida_config(ida_path: str = None) -> None:
 
 
 def setup_ida_environment(ida_path: str = None) -> str:
-    """
-    Setup IDA Pro environment for idalib usage.
-
-    This function MUST be called before importing any IDA modules.
-
-    Steps:
-    1. Updates IDA config file
-    2. Sets IDADIR environment variable
-    3. Adds IDA Python paths to sys.path
-    4. Cleans up any conflicting paths
-
-    Args:
-        ida_path: Path to IDA installation (defaults to DEFAULT_IDA_PATH)
-
-    Returns:
-        str: IDA installation path that was configured
-
-    Raises:
-        IDAEnvironmentError: If setup fails or IDA path is invalid
-    """
+    """Setup IDA Pro environment for idalib usage, must be called before importing IDA modules."""
     if ida_path is None:
         ida_path = DEFAULT_IDA_PATH
 
@@ -105,15 +76,7 @@ def setup_ida_environment(ida_path: str = None) -> str:
 
 
 def get_ida_path() -> str:
-    """
-    Get the currently configured IDA installation path.
-
-    Returns:
-        str: IDA installation path from IDADIR environment variable
-
-    Raises:
-        IDAEnvironmentError: If IDADIR not set
-    """
+    """Get the currently configured IDA installation path."""
     ida_path = os.environ.get('IDADIR')
     if not ida_path:
         raise IDAEnvironmentError("IDADIR environment variable not set. Call setup_ida_environment() first.")
@@ -122,18 +85,7 @@ def get_ida_path() -> str:
 
 
 def verify_ida_installation(ida_path: str = None) -> bool:
-    """
-    Verify that IDA Pro is properly installed and accessible.
-
-    Args:
-        ida_path: Path to verify (defaults to current IDADIR)
-
-    Returns:
-        bool: True if installation is valid
-
-    Raises:
-        IDAEnvironmentError: If installation is invalid
-    """
+    """Verify that IDA Pro is properly installed and accessible."""
     if ida_path is None:
         ida_path = get_ida_path()
 

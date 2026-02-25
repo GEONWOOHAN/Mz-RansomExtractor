@@ -213,10 +213,7 @@ def check_ida_connection() -> str:
         metadata = make_jsonrpc_request("get_metadata")
         return f"Successfully connected to IDA Pro (open file: {metadata['module']})"
     except Exception as e:
-        if sys.platform == "darwin":
-            shortcut = "Ctrl+Option+M"
-        else:
-            shortcut = "Ctrl+Alt+M"
+        shortcut = "Ctrl+Alt+M"
         return f"Failed to connect to IDA Pro! Did you run Edit -> Plugins -> MCP ({shortcut}) to start the server?"
 
 
@@ -945,26 +942,16 @@ def get_python_executable():
     """Get the path to the Python executable"""
     venv = os.environ.get("VIRTUAL_ENV")
     if venv:
-        if sys.platform == "win32":
-            python = os.path.join(venv, "Scripts", "python.exe")
-        else:
-            python = os.path.join(venv, "bin", "python3")
+        python = os.path.join(venv, "Scripts", "python.exe")
         if os.path.exists(python):
             return python
 
     for path in sys.path:
-        if sys.platform == "win32":
-            path = path.replace("/", "\\")
-
+        path = path.replace("/", "\\")
         split = path.split(os.sep)
         if split[-1].endswith(".zip"):
             path = os.path.dirname(path)
-            if sys.platform == "win32":
-                python_executable = os.path.join(path, "python.exe")
-            else:
-                python_executable = os.path.join(path, "..", "bin", "python3")
-            python_executable = os.path.abspath(python_executable)
-
+            python_executable = os.path.abspath(os.path.join(path, "python.exe"))
             if os.path.exists(python_executable):
                 return python_executable
     return sys.executable
@@ -1007,26 +994,15 @@ def print_mcp_config():
 
 def install_mcp_servers(*, uninstall=False, quiet=False, env={}):
     """Install MCP server configurations"""
-    if sys.platform == "win32":
-        configs = {
-            "Claude Desktop": (os.path.join(os.getenv("APPDATA"), "Claude"), "claude_desktop_config.json"),
-            "Cursor": (os.path.join(os.path.expanduser("~"), ".cursor"), "mcp.json"),
-            "Claude Code": (os.path.join(os.path.expanduser("~")), ".claude.json"),
-        }
-    elif sys.platform == "darwin":
-        configs = {
-            "Claude Desktop": (os.path.join(os.path.expanduser("~"), "Library", "Application Support", "Claude"), "claude_desktop_config.json"),
-            "Cursor": (os.path.join(os.path.expanduser("~"), ".cursor"), "mcp.json"),
-            "Claude Code": (os.path.join(os.path.expanduser("~")), ".claude.json"),
-        }
-    elif sys.platform == "linux":
-        configs = {
-            "Cursor": (os.path.join(os.path.expanduser("~"), ".cursor"), "mcp.json"),
-            "Claude Code": (os.path.join(os.path.expanduser("~")), ".claude.json"),
-        }
-    else:
-        print(f"Unsupported platform: {sys.platform}")
+    if sys.platform != "win32":
+        print(f"Unsupported platform: {sys.platform}. Windows only.")
         return
+
+    configs = {
+        "Claude Desktop": (os.path.join(os.getenv("APPDATA"), "Claude"), "claude_desktop_config.json"),
+        "Cursor": (os.path.join(os.path.expanduser("~"), ".cursor"), "mcp.json"),
+        "Claude Code": (os.path.join(os.path.expanduser("~")), ".claude.json"),
+    }
 
     installed = 0
     for name, (config_dir, config_file) in configs.items():
@@ -1061,7 +1037,7 @@ def install_mcp_servers(*, uninstall=False, quiet=False, env={}):
             del mcp_servers[mcp.name]
         else:
             if mcp.name in mcp_servers:
-                for key, value in mcp_servers[mcp.name].get("env", {}):
+                for key, value in mcp_servers[mcp.name].get("env", {}).items():
                     env[key] = value
             if copy_python_env(env):
                 print(f"[WARNING] Custom Python environment variables detected")
@@ -1089,10 +1065,7 @@ def install_mcp_servers(*, uninstall=False, quiet=False, env={}):
 
 def install_ida_plugin(*, uninstall: bool = False, quiet: bool = False):
     """Install IDA plugin to IDA Pro plugins folder"""
-    if sys.platform == "win32":
-        ida_folder = os.path.join(os.getenv("APPDATA"), "Hex-Rays", "IDA Pro")
-    else:
-        ida_folder = os.path.join(os.path.expanduser("~"), ".idapro")
+    ida_folder = os.path.join(os.getenv("APPDATA"), "Hex-Rays", "IDA Pro")
 
     free_licenses = glob(os.path.join(ida_folder, "idafree_*.hexlic"))
     if len(free_licenses) > 0:

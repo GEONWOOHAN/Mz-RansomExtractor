@@ -1,8 +1,4 @@
-"""
-RansomExtractor Cleanup
-
-Removes all generated files from the pipeline to start fresh.
-"""
+"""Removes all generated files from the pipeline to start fresh."""
 
 import sys
 import shutil

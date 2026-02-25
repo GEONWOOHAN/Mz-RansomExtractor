@@ -1,8 +1,4 @@
-"""
-Logging Configuration
-
-Centralized logging setup for the entire pipeline.
-"""
+"""Centralized logging setup for the entire pipeline."""
 
 import logging
 import sys
@@ -17,17 +13,7 @@ def setup_logging(
     level: Optional[int] = None,
     log_file: Optional[Path] = None
 ) -> logging.Logger:
-    """
-    Setup consistent logging across all modules.
-
-    Args:
-        module_name: Name of the module (usually __name__)
-        level: Logging level (default: from Settings)
-        log_file: Optional log file path
-
-    Returns:
-        Configured logger instance
-    """
+    """Setup consistent logging for a module."""
     if level is None:
         level = getattr(logging, Settings.LOG_LEVEL)
 
@@ -58,17 +44,7 @@ def setup_logging(
 
 
 def get_logger(name: str) -> logging.Logger:
-    """
-    Get a logger instance.
-
-    If the logger doesn't exist, creates it with default settings.
-
-    Args:
-        name: Logger name
-
-    Returns:
-        Logger instance
-    """
+    """Get or create a logger instance with default settings."""
     logger = logging.getLogger(name)
     if not logger.handlers:
         return setup_logging(name)

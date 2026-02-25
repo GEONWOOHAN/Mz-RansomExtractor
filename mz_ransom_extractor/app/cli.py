@@ -1,8 +1,4 @@
-"""
-Command Line Interface
-
-Entry point for the RansomExtractor pipeline.
-"""
+"""Entry point for the RansomExtractor pipeline."""
 
 import sys
 import argparse
@@ -74,15 +70,7 @@ Output:
 
 
 def main(argv=None) -> int:
-    """
-    Main entry point.
-
-    Args:
-        argv: Command line arguments (defaults to sys.argv)
-
-    Returns:
-        Exit code (0 for success, 1 for failure)
-    """
+    """Main entry point for the CLI."""
     parser = create_parser()
     args = parser.parse_args(argv)
 

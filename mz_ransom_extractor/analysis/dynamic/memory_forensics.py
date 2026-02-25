@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""
-Lightweight Memory Dump Forensics Analyzer
-
-Pure Python implementation of key forensic features:
-- TOR address (.onion) detection
-- Email extraction
-- Bitcoin address extraction with Base58Check/Bech32 checksum validation
-- Ransom note keyword detection with weighted scoring
-- AES/ChaCha20 encryption key detection
-- 2-layer artifact refinement (extraction + validation/scoring)
-
-No external dependencies required (replaces bulk_extractor for basic analysis).
-"""
+"""Lightweight memory dump forensics analyzer for extracting IoCs and crypto keys."""
 
 import os
 import re
@@ -52,14 +40,7 @@ class MemoryForensicsAnalyzer:
 
 
     def __init__(self, refer_folder, output_dir, enable_crypto_scan=True):
-        """
-        Initialize analyzer.
-
-        Args:
-            refer_folder: Path to folder containing memory dumps
-            output_dir: Directory to store results
-            enable_crypto_scan: Enable crypto key scanning (default True, can be slow)
-        """
+        """Initialize analyzer with refer folder, output directory, and crypto scan option."""
         self.refer_folder = Path(refer_folder)
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -69,16 +50,7 @@ class MemoryForensicsAnalyzer:
         self.crypto_scanner = CryptoKeyScanner() if (CRYPTO_SCANNER_AVAILABLE and enable_crypto_scan) else None
 
     def analyze_dump(self, dump_file: Path, chunk_size: int = 4 * 1024 * 1024) -> Dict:
-        """
-        Analyze a single memory dump file.
-
-        Args:
-            dump_file: Path to memory dump
-            chunk_size: Size of chunks to read (default 4MB for better performance)
-
-        Returns:
-            Analysis results
-        """
+        """Analyze a single memory dump file and return extracted artifacts."""
         file_size = dump_file.stat().st_size
         console = Console()
 
@@ -254,14 +226,7 @@ class MemoryForensicsAnalyzer:
     # ========== 2nd-Layer Refinement Functions ==========
 
     def _refine_emails(self, emails: List[Dict]) -> List[Dict]:
-        """
-        2nd-layer refinement for emails: tagging + deduplication.
-
-        Adds 'category' field:
-        - 'malicious': Highly suspicious (TOR domains, temp email services)
-        - 'benign': System/common services (microsoft.com, google.com)
-        - 'suspicious': Unknown/custom domains
-        """
+        """Refine emails with category tagging and deduplication."""
         # System/benign domains (lowercase)
         BENIGN_DOMAINS = {
             'microsoft.com', 'windows.com', 'office.com',
@@ -308,11 +273,7 @@ class MemoryForensicsAnalyzer:
         return refined[:100]
 
     def _refine_urls(self, urls: List[Dict]) -> List[Dict]:
-        """
-        2nd-layer refinement for URLs: tagging + deduplication.
-
-        Adds 'category' field based on domain analysis.
-        """
+        """Refine URLs with category tagging and deduplication."""
         refined = []
         seen = set()
 
@@ -348,17 +309,7 @@ class MemoryForensicsAnalyzer:
         return refined[:100]
 
     def _extract_core_iocs(self, results: Dict) -> Dict:
-        """
-        Extract high-confidence "핵심 IoC" (Core Indicators of Compromise).
-
-        Filters artifacts by score to identify the most critical indicators:
-        - Malicious emails (score >= 8)
-        - All crypto keys (already validated)
-        - TOR addresses (already validated)
-
-        Returns:
-            Dictionary of core IoCs sorted by confidence
-        """
+        """Extract high-confidence core Indicators of Compromise (IoCs) from results."""
         core_iocs = {
             'malicious_emails': [],
             'crypto_keys': {
@@ -382,15 +333,7 @@ class MemoryForensicsAnalyzer:
 
     def _merge_artifact_category(self, unique_artifacts: Dict, category: str,
                                  artifacts: List[Dict], dump_name: str):
-        """
-        Merge artifacts from single dump into unique collection.
-
-        Args:
-            unique_artifacts: Dictionary to merge into
-            category: Category name (emails, domains, etc.)
-            artifacts: List of artifacts to merge
-            dump_name: Name of dump file
-        """
+        """Merge artifacts from a single dump into the unique collection."""
         for artifact in artifacts:
             val = artifact['value']
             if val not in unique_artifacts[category]:
@@ -404,12 +347,7 @@ class MemoryForensicsAnalyzer:
                 unique_artifacts[category][val]['dumps'].append(dump_name)
 
     def analyze_all_dumps(self) -> Dict:
-        """
-        Analyze all memory dumps in refer folder.
-
-        Returns:
-            Combined analysis results with deduplicated artifacts
-        """
+        """Analyze all memory dumps in refer folder and return combined results."""
         print(f"[*] Searching for memory dumps in: {self.refer_folder}")
 
         dump_files = list(self.refer_folder.glob("*.dmp"))
@@ -418,7 +356,7 @@ class MemoryForensicsAnalyzer:
             print("[!] No memory dump files found")
             return {'core_iocs': {}}
 
-        # Core IoCs 통합 (고신뢰도 artifacts만 저장)
+        # Merge core IoCs (high-confidence artifacts only)
         all_core_iocs = {
             'malicious_emails': [],
             'crypto_keys': {
@@ -434,24 +372,24 @@ class MemoryForensicsAnalyzer:
                 analysis = self.analyze_dump(dump_file)
                 dump_name = dump_file.name
 
-                # Core IoCs 통합 (고신뢰도 artifacts만 저장)
+                # Merge core IoCs (high-confidence artifacts only)
                 if 'core_iocs' in analysis:
                     core = analysis['core_iocs']
 
-                    # Malicious emails (중복 제거: email 값 기준)
+                    # Malicious emails (deduplicate by email value)
                     for email in core['malicious_emails']:
                         if not any(e['email'] == email['email'] for e in all_core_iocs['malicious_emails']):
                             email['dumps'] = [dump_name]
                             all_core_iocs['malicious_emails'].append(email)
                         else:
-                            # 기존 이메일에 덤프 추가
+                            # Add dump to existing email entry
                             for existing in all_core_iocs['malicious_emails']:
                                 if existing['email'] == email['email']:
                                     if dump_name not in existing.get('dumps', []):
                                         existing['dumps'].append(dump_name)
                                     break
 
-                    # Crypto keys (AES) - dict 형식으로 중복 제거
+                    # Crypto keys (AES) - deduplicate using dict
                     for key in analysis['crypto_keys']['aes_keys']:
                         key_val = key['key']
                         if key_val not in all_core_iocs['crypto_keys']['aes_keys']:
@@ -466,7 +404,7 @@ class MemoryForensicsAnalyzer:
                             if dump_name not in all_core_iocs['crypto_keys']['aes_keys'][key_val]['dumps']:
                                 all_core_iocs['crypto_keys']['aes_keys'][key_val]['dumps'].append(dump_name)
 
-                    # Crypto keys (ChaCha20) - dict 형식으로 중복 제거
+                    # Crypto keys (ChaCha20) - deduplicate using dict
                     for key in analysis['crypto_keys']['chacha20_keys']:
                         key_val = key['key']
                         if key_val not in all_core_iocs['crypto_keys']['chacha20_keys']:
@@ -481,7 +419,7 @@ class MemoryForensicsAnalyzer:
                             if dump_name not in all_core_iocs['crypto_keys']['chacha20_keys'][key_val]['dumps']:
                                 all_core_iocs['crypto_keys']['chacha20_keys'][key_val]['dumps'].append(dump_name)
 
-                    # TOR addresses (중복 제거: 값 기준)
+                    # TOR addresses (deduplicate by value)
                     for tor in core['tor_addresses']:
                         if tor not in all_core_iocs['tor_addresses']:
                             all_core_iocs['tor_addresses'].append(tor)
@@ -515,7 +453,7 @@ class MemoryForensicsAnalyzer:
                 'dumps': chacha_info['dumps']
             })
 
-        # core_iocs만 사용
+        # Use core_iocs only
         results = {
             'core_iocs': {
                 'malicious_emails': all_core_iocs['malicious_emails'],

@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""
-NDJSON Parser
-
-Handles both standard JSON and NDJSON (Newline Delimited JSON) formats.
-Supports multi-line JSON objects and malformed JSON with spacing issues.
-"""
+"""NDJSON parser handling both standard JSON and newline-delimited JSON formats."""
 
 import json
 import re
@@ -16,19 +11,7 @@ class NDJSONParser:
 
     @staticmethod
     def parse(content: str, fix_spacing: bool = True) -> Dict:
-        """
-        Parse content as JSON or NDJSON.
-
-        Args:
-            content: JSON/NDJSON content string
-            fix_spacing: Fix malformed JSON spacing (e.g., "key":  "value")
-
-        Returns:
-            Parsed data as dictionary
-
-        Raises:
-            ValueError: If content cannot be parsed
-        """
+        """Parse content as JSON or NDJSON, with optional spacing fix."""
         # Fix malformed JSON spacing if requested
         if fix_spacing:
             content = re.sub(r'"\s*:\s+', '": ', content)
@@ -47,15 +30,7 @@ class NDJSONParser:
 
     @staticmethod
     def _parse_ndjson(content: str) -> Dict:
-        """
-        Parse NDJSON (newline-delimited or multi-line JSON objects).
-
-        Args:
-            content: NDJSON content string
-
-        Returns:
-            Merged data from all JSON objects
-        """
+        """Parse NDJSON content into a merged dictionary."""
         merged_data = {'metadata': {}, 'events': []}
         buffer = []
 
@@ -83,16 +58,7 @@ class NDJSONParser:
 
     @staticmethod
     def _try_parse_buffer(buffer: List[str], merged_data: Dict) -> bool:
-        """
-        Try to parse accumulated buffer lines.
-
-        Args:
-            buffer: List of accumulated lines
-            merged_data: Dictionary to merge parsed data into
-
-        Returns:
-            True if parsing succeeded, False otherwise
-        """
+        """Try to parse accumulated buffer lines as a single JSON object."""
         try:
             json_text = ''.join(buffer).rstrip(',')
             obj = json.loads(json_text)
@@ -103,16 +69,7 @@ class NDJSONParser:
 
     @staticmethod
     def _try_parse_line(line: str, merged_data: Dict) -> bool:
-        """
-        Try to parse single line as JSON.
-
-        Args:
-            line: Single line to parse
-            merged_data: Dictionary to merge parsed data into
-
-        Returns:
-            True if parsing succeeded, False otherwise
-        """
+        """Try to parse a single line as JSON."""
         try:
             obj = json.loads(line.rstrip(','))
             NDJSONParser._merge_object(merged_data, obj)
@@ -122,13 +79,7 @@ class NDJSONParser:
 
     @staticmethod
     def _merge_object(target: Dict, obj: Dict):
-        """
-        Merge parsed JSON object into target dictionary.
-
-        Args:
-            target: Target dictionary to merge into
-            obj: Parsed JSON object to merge
-        """
+        """Merge a parsed JSON object into the target dictionary."""
         # Merge events array
         if 'events' in obj:
             target['events'].extend(obj['events'])
@@ -144,14 +95,5 @@ class NDJSONParser:
 
 
 def parse_json_or_ndjson(content: str, fix_spacing: bool = True) -> Dict:
-    """
-    Convenience function to parse JSON or NDJSON content.
-
-    Args:
-        content: JSON/NDJSON content string
-        fix_spacing: Fix malformed JSON spacing
-
-    Returns:
-        Parsed data as dictionary
-    """
+    """Convenience function to parse JSON or NDJSON content."""
     return NDJSONParser.parse(content, fix_spacing)

@@ -1,8 +1,4 @@
-"""
-Global Settings
-
-Centralized configuration for the entire pipeline.
-"""
+"""Centralized configuration for the entire pipeline."""
 
 from pathlib import Path
 from typing import Dict, Any
@@ -16,20 +12,12 @@ def _get_package_root() -> Path:
 
 
 def _get_project_root() -> Path:
-    """
-    Get the project root directory.
-
-    Uses current working directory. Run from MZ-RansomExtractor folder.
-    """
+    """Get the project root directory (current working directory)."""
     return Path.cwd().resolve()
 
 
 class Settings:
-    """
-    Global settings for RansomExtractor pipeline.
-
-    Can be overridden via environment variables or configuration files.
-    """
+    """Global settings for the RansomExtractor pipeline."""
 
     # ============ IDA Configuration ============
     IDA_TIMEOUT = DEFAULT_SETTINGS["ida_timeout"]  # seconds

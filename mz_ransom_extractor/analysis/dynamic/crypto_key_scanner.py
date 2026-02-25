@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""
-Cryptographic Key Scanner
-
-Detects encryption keys in memory dumps by recognizing:
-1. AES key schedules (128/192/256-bit)
-2. ChaCha20 constants and keys
-3. Salsa20 constants
-
-Based on bulk_extractor's scan_aes logic.
-"""
+"""Cryptographic key scanner for AES, ChaCha20, and Salsa20 keys in memory dumps."""
 
 import struct
 import sys
@@ -60,11 +51,7 @@ class CryptoKeyScanner:
         self.rcon = self._generate_rcon()
 
     def _generate_sbox(self) -> bytes:
-        """
-        Generate AES S-box.
-
-        Returns precomputed S-box used in AES key schedule.
-        """
+        """Generate the precomputed AES S-box."""
         # Precomputed AES S-box
         return bytes([
             0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5,
@@ -102,11 +89,7 @@ class CryptoKeyScanner:
         ])
 
     def _generate_rcon(self) -> bytes:
-        """
-        Generate AES round constants (Rcon).
-
-        Returns array of round constants used in key expansion.
-        """
+        """Generate AES round constants (Rcon) array."""
         rcon = [0] * 256
         rcon[0] = 0x8d  # For i=0
         c = 1
@@ -134,16 +117,7 @@ class CryptoKeyScanner:
         return word[1:] + word[:1]
 
     def _schedule_core(self, word: bytes, round_num: int) -> bytes:
-        """
-        AES key schedule core transformation.
-
-        Args:
-            word: 4-byte word
-            round_num: Round number for Rcon
-
-        Returns:
-            Transformed 4-byte word
-        """
+        """Apply AES key schedule core transformation to a 4-byte word."""
         # Rotate word
         word = self._rotate_left(word)
 
@@ -156,24 +130,16 @@ class CryptoKeyScanner:
         return word
 
     def cheap_aes128_check(self, data: bytes) -> bool:
-        """
-        빠른 사전 검사: 첫 2 라운드만 검증 (cheap check).
-
-        전체 키 스케줄 검증 전에 빠르게 거를 수 있음.
-        약 32바이트만 체크 → 90%+ 거짓 양성 필터링
-
-        Returns:
-            True if passes cheap check (proceed to full validation)
-        """
+        """Fast preliminary check validating only the first 2 rounds of AES-128."""
         if len(data) < 48:  # Need at least 3 rounds (16*3)
             return False
 
-        # 첫 16바이트가 원본 키
+        # First 16 bytes are the original key
         computed = bytearray(data[:self.AES128_KEY_SIZE])
         pos = self.AES128_KEY_SIZE
         round_num = 1
 
-        # Round 1, 2만 검증 (32바이트)
+        # Validate only rounds 1 and 2 (32 bytes)
         max_check = 48  # 16 (key) + 32 (2 rounds)
 
         while pos < max_check:
@@ -199,12 +165,7 @@ class CryptoKeyScanner:
         return True
 
     def cheap_aes256_check(self, data: bytes) -> bool:
-        """
-        빠른 사전 검사: 첫 2 라운드만 검증 (AES-256).
-
-        Returns:
-            True if passes cheap check
-        """
+        """Fast preliminary check validating only the first 2 rounds of AES-256."""
         if len(data) < 64:  # Need at least 2 rounds
             return False
 
@@ -237,18 +198,7 @@ class CryptoKeyScanner:
         return True
 
     def valid_aes128_schedule(self, data: bytes) -> bool:
-        """
-        Check if data contains a valid AES-128 key schedule.
-        Uses bulk_extractor's algorithm with full validation.
-
-        NOTE: Entropy check should be done before calling this function!
-
-        Args:
-            data: 176 bytes to check
-
-        Returns:
-            True if valid AES-128 schedule
-        """
+        """Check if data contains a valid AES-128 key schedule (entropy check should be done before calling)."""
         if len(data) < self.AES128_SCHEDULE_SIZE:
             return False
 
@@ -337,17 +287,7 @@ class CryptoKeyScanner:
         return True
 
     def _compute_valid_positions(self, data: bytes, window_size: int = 176, min_entropy: int = 11) -> set:
-        """
-        진짜 rolling window로 엔트로피 체크 (O(N) 최적화).
-
-        Args:
-            data: 스캔할 데이터
-            window_size: 윈도우 크기 (기본 176 for AES-128)
-            min_entropy: 최소 고유 바이트 수 (기본 11)
-
-        Returns:
-            엔트로피가 충분한 위치들의 set
-        """
+        """Compute positions with sufficient entropy using O(N) rolling window."""
         valid_positions = set()
 
         if len(data) < window_size:
@@ -356,7 +296,7 @@ class CryptoKeyScanner:
         counts = [0] * 256
         distinct = 0
 
-        # 초기 윈도우 (첫 window_size 바이트) - O(window_size)
+        # Initial window (first window_size bytes) - O(window_size)
         for i in range(window_size):
             byte_val = data[i]
             if counts[byte_val] == 0:
@@ -368,50 +308,33 @@ class CryptoKeyScanner:
 
         # Rolling window - O(1) per iteration, total O(N)
         for i in range(1, len(data) - window_size + 1):
-            # 나가는 바이트 (왼쪽 끝)
+            # Outgoing byte (left end)
             old_byte = data[i - 1]
             counts[old_byte] -= 1
             if counts[old_byte] == 0:
                 distinct -= 1
 
-            # 들어오는 바이트 (오른쪽 끝)
+            # Incoming byte (right end)
             new_byte = data[i + window_size - 1]
             if counts[new_byte] == 0:
                 distinct += 1
             counts[new_byte] += 1
 
-            # 엔트로피 체크
+            # Entropy check
             if distinct >= min_entropy:
                 valid_positions.add(i)
 
         return valid_positions
 
     def scan_aes_keys(self, data: bytes, base_offset: int = 0, stride: int = 1) -> List[Dict]:
-        """
-        Scan memory for AES keys using optimized approach.
-
-        Uses native C++ module if available for 10-100x speedup.
-
-        Optimization strategy:
-        1. Use rolling window entropy filter for AES-128 candidates (O(N))
-        2. Try AES-128 validation on candidates (native C++ or pure Python)
-        3. If AES-128 fails, try AES-256 on same position
-
-        Args:
-            data: Memory data to scan
-            base_offset: Base offset for reporting
-            stride: Byte stride (default 1 for complete coverage)
-
-        Returns:
-            List of detected AES keys
-        """
+        """Scan memory for AES keys using optimized entropy filtering and key schedule validation."""
         keys = []
         found_offsets = set()
 
-        # Step 1: AES-128 엔트로피 체크만 수행 (O(N) - 한 번만!)
+        # Step 1: AES-128 entropy check only (O(N) - single pass)
         valid_positions_128 = self._compute_valid_positions(data, self.AES128_SCHEDULE_SIZE, 11)
 
-        # Stride 필터 적용
+        # Apply stride filter
         valid_positions_128 = {i for i in valid_positions_128 if i % stride == 0}
 
         # Step 2: Native C++ validation if available
@@ -453,7 +376,7 @@ class CryptoKeyScanner:
 
             # Try AES-128 first (with cheap check)
             if i + self.AES128_SCHEDULE_SIZE <= len(data):
-                # Level 2: Cheap check (첫 2 라운드만)
+                # Level 2: Cheap check (first 2 rounds only)
                 if not self.cheap_aes128_check(data[i:i + self.AES128_SCHEDULE_SIZE]):
                     pass
                 # Level 3: Full validation
@@ -492,18 +415,7 @@ class CryptoKeyScanner:
         return keys
 
     def scan_chacha20_keys(self, data: bytes, base_offset: int = 0) -> List[Dict]:
-        """
-        Scan memory for ChaCha20/Salsa20 keys.
-
-        Looks for ChaCha20 constants followed by keys.
-
-        Args:
-            data: Memory data to scan
-            base_offset: Base offset for reporting
-
-        Returns:
-            List of detected ChaCha20/Salsa20 keys
-        """
+        """Scan memory for ChaCha20/Salsa20 keys by locating expansion constants."""
         keys = []
 
         # Scan for "expand 32-byte k" (256-bit keys)
@@ -553,16 +465,7 @@ class CryptoKeyScanner:
         return keys
 
     def scan_all_keys(self, data: bytes, base_offset: int = 0) -> Dict[str, List]:
-        """
-        Scan for all supported key types.
-
-        Args:
-            data: Memory data to scan
-            base_offset: Base offset for reporting
-
-        Returns:
-            Dictionary with 'aes' and 'chacha20' key lists
-        """
+        """Scan for all supported crypto key types (AES and ChaCha20)."""
         return {
             'aes_keys': self.scan_aes_keys(data, base_offset),
             'chacha20_keys': self.scan_chacha20_keys(data, base_offset)
@@ -570,17 +473,7 @@ class CryptoKeyScanner:
 
     def scan_file(self, file_path: str, chunk_size: int = 4 * 1024 * 1024,
                   progress_callback=None) -> Dict[str, List]:
-        """
-        Scan a file for crypto keys.
-
-        Args:
-            file_path: Path to file to scan
-            chunk_size: Size of chunks to read (default 4MB for better performance)
-            progress_callback: Optional callback(processed_bytes, total_bytes, aes_count, chacha_count)
-
-        Returns:
-            Dictionary with 'aes_keys' and 'chacha20_keys' lists
-        """
+        """Scan a file for crypto keys in chunked reads with optional progress callback."""
         import os
         all_aes_keys = []
         all_chacha20_keys = []

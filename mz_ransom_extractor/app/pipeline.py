@@ -1,8 +1,4 @@
-"""
-RansomExtractor Pipeline
-
-Main orchestrator for the 4-phase ransomware analysis pipeline.
-"""
+"""Main orchestrator for the 4-phase ransomware analysis pipeline."""
 
 import shutil
 from pathlib import Path
@@ -19,15 +15,7 @@ logger = get_logger(__name__)
 
 
 class RansomExtractorPipeline:
-    """
-    Main pipeline orchestrator for ransomware analysis.
-
-    Pipeline phases:
-    1. Architecture Detection - Detects x86 vs x64
-    2. Static Analysis - IDA Pro + plugins
-    3. Artifact Aggregation - Combines static, dynamic, memory data
-    4. Decryption Analysis - LLM prompt generation
-    """
+    """Main pipeline orchestrator for ransomware analysis."""
 
     def __init__(
         self,
@@ -36,18 +24,7 @@ class RansomExtractorPipeline:
         output_dir: Optional[str] = None,
         re_plugins_dir: Optional[str] = None,
     ):
-        """
-        Initialize RansomExtractor pipeline.
-
-        Args:
-            binary_path: Path to ransomware binary
-            refer_folder: Directory with hooking logs, memory dumps, encrypted files
-                         (defaults to Settings.DEFAULT_REFER_FOLDER)
-            output_dir: Output directory for all results
-                       (defaults to Settings.PROJECT_ROOT / Settings.OUTPUT_DIR)
-            re_plugins_dir: RE_plugins directory path
-                           (defaults to Settings.RE_PLUGINS_DIR)
-        """
+        """Initialize the RansomExtractor pipeline."""
         # Setup IDA environment first
         setup_ida_environment()
 
@@ -109,12 +86,7 @@ class RansomExtractorPipeline:
         print("=" * 70 + "\n")
 
     def phase1_detect_architecture(self) -> str:
-        """
-        Phase 1: Detect binary architecture.
-
-        Returns:
-            Architecture string ('x86' or 'x64')
-        """
+        """Phase 1: Detect binary architecture."""
         self._print_phase(1, "Binary Architecture Detection")
 
         self.arch = detect_architecture(str(self.binary_path))
@@ -125,12 +97,7 @@ class RansomExtractorPipeline:
         return self.arch
 
     def phase2_static_analysis(self) -> Dict[str, Any]:
-        """
-        Phase 2: Run IDA Pro static analysis.
-
-        Returns:
-            Static analysis results dictionary
-        """
+        """Phase 2: Run IDA Pro static analysis."""
         self._print_phase(2, "Static Analysis (IDA Pro + Plugins)")
 
         runner = IDARunner(self.binary_path, self.static_output, self.re_plugins_dir)
@@ -139,12 +106,7 @@ class RansomExtractorPipeline:
         return result.to_dict()
 
     def phase3_aggregate_artifacts(self) -> Dict[str, Any]:
-        """
-        Phase 3: Aggregate all artifacts.
-
-        Returns:
-            Aggregated analysis dictionary
-        """
+        """Phase 3: Aggregate all artifacts."""
         self._print_phase(3, "Artifact Aggregation")
 
         static_json = self.static_output / "static_analysis.json"
@@ -162,12 +124,7 @@ class RansomExtractorPipeline:
         return aggregated_results
 
     def phase4_decryption_analysis(self) -> bool:
-        """
-        Phase 4: Generate decryption analysis and LLM prompt.
-
-        Returns:
-            True if successful
-        """
+        """Phase 4: Generate decryption analysis and LLM prompt."""
         self._print_phase(4, "Automated Decryption + LLM Analysis")
 
         aggregated_json = self.output_dir / "aggregated_analysis.json"
@@ -183,12 +140,7 @@ class RansomExtractorPipeline:
         return True
 
     def run(self) -> bool:
-        """
-        Execute the complete analysis pipeline.
-
-        Returns:
-            True if all phases completed successfully
-        """
+        """Execute the complete analysis pipeline."""
         self.print_banner()
 
         print(f"[*] Binary: {self.binary_path.name}")

@@ -7,7 +7,6 @@ Usage:
 
 from setuptools import setup, Extension
 from pybind11.setup_helpers import Pybind11Extension, build_ext
-import sys
 import os
 
 # Force Visual Studio detection
@@ -23,10 +22,6 @@ ext_modules = [
         ["aes_scanner.cpp"],
         # Optimization flags
         extra_compile_args=[
-            "-O3",              # Maximum optimization
-            "-std=c++11",       # C++11 standard
-            "-march=native",    # Optimize for current CPU
-        ] if sys.platform != "win32" else [
             "/O2",              # Windows optimization
             "/std:c++14",       # C++14 on Windows
         ],
