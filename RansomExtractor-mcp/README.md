@@ -87,7 +87,7 @@ python server.py --uninstall
 python server.py
 
 # Specify custom folder paths
-python server.py --refer-folder /path/to/referFolder --output-folder /path/to/output
+python server.py --install --refer-folder /path/to/referFolder --output-folder /path/to/output
 
 # Change IDA RPC server address (default: 127.0.0.1:13337)
 python server.py --ida-rpc http://localhost:13337
