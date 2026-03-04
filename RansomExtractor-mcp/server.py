@@ -306,12 +306,12 @@ def start_ransomware_analysis() -> str:
         "quick_summary": {
             "binary": aggregated_data.get("binary_name", "Unknown"),
             "architecture": aggregated_data.get("architecture", "Unknown"),
-            "total_encrypted_files": len(aggregated_data.get("encrypted_files", [])),
-            "total_api_calls": len(aggregated_data.get("dynamic_analysis", {}).get("hooking_logs", [])),
-            "total_memory_dumps": aggregated_data.get("memory_forensics", {}).get("summary", {}).get("total_dumps", 0),
-            "total_aes_keys_found": aggregated_data.get("memory_forensics", {}).get("summary", {}).get("total_aes_keys", 0),
-            "findcrypt_detections": len(aggregated_data.get("static_analysis", {}).get("findcrypt", [])),
-            "karta_libraries": len(aggregated_data.get("static_analysis", {}).get("karta", []))
+            "total_encrypted_files": len(aggregated_data.get("encrypted_files") or []),
+            "total_api_calls": len((aggregated_data.get("dynamic_analysis") or {}).get("hooking_logs") or []),
+            "total_memory_dumps": ((aggregated_data.get("memory_forensics") or {}).get("summary") or {}).get("total_dumps", 0),
+            "total_aes_keys_found": ((aggregated_data.get("memory_forensics") or {}).get("summary") or {}).get("total_aes_keys", 0),
+            "findcrypt_detections": len((aggregated_data.get("static_analysis") or {}).get("findcrypt") or []),
+            "karta_libraries": len((aggregated_data.get("static_analysis") or {}).get("karta") or [])
         }
     }
 
