@@ -992,7 +992,7 @@ def print_mcp_config():
     }, indent=2))
 
 
-def install_mcp_servers(*, uninstall=False, quiet=False, env={}):
+def install_mcp_servers(*, uninstall=False, quiet=False, env={}, refer_folder=None, output_folder=None):
     """Install MCP server configurations"""
     if sys.platform != "win32":
         print(f"Unsupported platform: {sys.platform}. Windows only.")
@@ -1041,9 +1041,14 @@ def install_mcp_servers(*, uninstall=False, quiet=False, env={}):
                     env[key] = value
             if copy_python_env(env):
                 print(f"[WARNING] Custom Python environment variables detected")
+            extra_args = []
+            if refer_folder:
+                extra_args += ["--refer-folder", str(Path(refer_folder).absolute())]
+            if output_folder:
+                extra_args += ["--output-folder", str(Path(output_folder).absolute())]
             mcp_servers[mcp.name] = {
                 "command": get_python_executable(),
-                "args": [__file__],
+                "args": [__file__] + extra_args,
                 "timeout": 1800,
                 "disabled": False,
                 "autoApprove": SAFE_FUNCTIONS if SAFE_FUNCTIONS else [],
@@ -1144,7 +1149,10 @@ def main():
 
     if args.install:
         install_ida_plugin()
-        install_mcp_servers()
+        install_mcp_servers(
+            refer_folder=args.refer_folder,
+            output_folder=args.output_folder,
+        )
         return
 
     if args.uninstall:
