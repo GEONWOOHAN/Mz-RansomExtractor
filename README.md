@@ -1,4 +1,4 @@
-# MZ-RansomExtractor
+# Ransomware-Decryption-Tools
 
 Automated ransomware analysis and decryption pipeline combining static analysis (IDA Pro), dynamic analysis (API hooking logs, memory dumps), and LLM-guided decryption.
 
